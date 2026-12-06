@@ -151,6 +151,9 @@ jobs:
             --name api1 \
             --resource-group $RESOURCE_GROUP \
             --image ${{ secrets.ACR_LOGIN_SERVER }}/$IMAGE_NAME:${{ github.sha }} \
+            --registry-server ${{ secrets.ACR_LOGIN_SERVER }} \
+            --registry-username ${{ secrets.ACR_USERNAME }} \
+            --registry-password ${{ secrets.ACR_PASSWORD }} \
             --set-env-vars MONGO_URL="$MONGO_URL" REDIS_URL="$REDIS_URL" CACHE_TTL=60 PRIORITY_WORKERS=4 DB_NAME=food_db1
           az containerapp ingress update \
             --name api1 \
@@ -166,6 +169,9 @@ jobs:
             --name api2 \
             --resource-group $RESOURCE_GROUP \
             --image ${{ secrets.ACR_LOGIN_SERVER }}/$IMAGE_NAME:${{ github.sha }} \
+            --registry-server ${{ secrets.ACR_LOGIN_SERVER }} \
+            --registry-username ${{ secrets.ACR_USERNAME }} \
+            --registry-password ${{ secrets.ACR_PASSWORD }} \
             --set-env-vars MONGO_URL="$MONGO_URL" REDIS_URL="$REDIS_URL" CACHE_TTL=60 PRIORITY_WORKERS=4 DB_NAME=food_db2
           az containerapp ingress update \
             --name api2 \
@@ -181,6 +187,9 @@ jobs:
             --name api3 \
             --resource-group $RESOURCE_GROUP \
             --image ${{ secrets.ACR_LOGIN_SERVER }}/$IMAGE_NAME:${{ github.sha }} \
+            --registry-server ${{ secrets.ACR_LOGIN_SERVER }} \
+            --registry-username ${{ secrets.ACR_USERNAME }} \
+            --registry-password ${{ secrets.ACR_PASSWORD }} \
             --set-env-vars MONGO_URL="$MONGO_URL" REDIS_URL="$REDIS_URL" CACHE_TTL=60 PRIORITY_WORKERS=4 DB_NAME=food_db3
           az containerapp ingress update \
             --name api3 \
