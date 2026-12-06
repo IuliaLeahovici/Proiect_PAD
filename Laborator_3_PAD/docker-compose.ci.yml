@@ -1,0 +1,71 @@
+# Minimal stack for `pytest -m integration`: one mongod (replica set rs0, needed for
+# transactions), Redis and the three API instances. No sharding, no Traefik.
+#   docker compose -f docker-compose.ci.yml up -d --build --wait
+#   pytest -m integration
+#   docker compose -f docker-compose.ci.yml down -v
+name: pad_ci
+
+x-api: &api
+  build: .
+  image: pad-food-api:ci
+  depends_on:
+    bootstrap:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+  environment: &api-env
+    MONGO_URL: mongodb://mongo:27017/?replicaSet=rs0
+    REDIS_URL: redis://redis:6379/0
+    CACHE_TTL: "60"
+    PRIORITY_WORKERS: "4"
+
+services:
+  mongo:
+    image: mongo:8.3.13
+    command: [mongod, --replSet, rs0, --bind_ip_all, --wiredTigerCacheSizeGB, "0.25"]
+    tmpfs: [/data/db]
+    healthcheck:
+      # Initiates rs0 on first run, then reports healthy once this node is PRIMARY.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}) }; quit(db.hello().isWritablePrimary ? 0 : 1)"
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
+  redis:
+    image: redis:7.4.12-alpine
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  bootstrap:
+    build: .
+    image: pad-food-api:ci
+    command: [python, -m, tests.integration.bootstrap_ci]
+    environment: *api-env
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  api1:
+    <<: *api
+    environment: {<<: *api-env, DB_NAME: food_db1}
+    ports: ["127.0.0.1:18001:8000"]
+  api2:
+    <<: *api
+    environment: {<<: *api-env, DB_NAME: food_db2}
+    ports: ["127.0.0.1:18002:8000"]
+  api3:
+    <<: *api
+    environment: {<<: *api-env, DB_NAME: food_db3}
+    ports: ["127.0.0.1:18003:8000"]

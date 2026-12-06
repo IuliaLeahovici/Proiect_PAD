@@ -1,10 +1,13 @@
 import asyncio
 import threading
 import unittest
+import pytest
 from types import SimpleNamespace
 from fastapi import HTTPException
 from app.formats import negotiate, parse_product
 from app.scheduler import PriorityScheduler
+
+pytestmark = pytest.mark.unit
 
 class Request:
     def __init__(self, body, media):
