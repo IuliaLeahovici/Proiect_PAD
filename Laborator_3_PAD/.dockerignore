@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.git/
+backup_mongodb/
+*.archive
+*.gz
+backups/
+.env

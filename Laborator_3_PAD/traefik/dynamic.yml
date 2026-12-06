@@ -1,0 +1,12 @@
+http:
+  middlewares:
+    food-breaker:
+      circuitBreaker:
+        expression: "NetworkErrorRatio() > 0.30 || ResponseCodeRatio(500, 600, 0, 600) > 0.50"
+        checkPeriod: 100ms
+        fallbackDuration: 3s
+        recoveryDuration: 3s
+    security-headers:
+      headers:
+        contentTypeNosniff: true
+        referrerPolicy: same-origin

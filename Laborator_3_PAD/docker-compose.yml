@@ -1,0 +1,675 @@
+# Unified deployment; preserves existing MongoDB/Redis volumes.
+"name": "laborator_3_pad"
+"services":
+  "mongo1":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "rs0"
+      - "--bind_ip_all"
+      - "--port"
+      - "27017"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+    "volumes":
+      - "mongo1_data:/data/db"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27017"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+    "ports":
+      - "127.0.0.1:27018:27017"
+  "mongo2":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "rs0"
+      - "--bind_ip_all"
+      - "--port"
+      - "27017"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+    "volumes":
+      - "mongo2_data:/data/db"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27017"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+  "mongo3":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "rs0"
+      - "--bind_ip_all"
+      - "--port"
+      - "27017"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+    "volumes":
+      - "mongo3_data:/data/db"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27017"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+  "cfg1":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "cfgRS"
+      - "--bind_ip_all"
+      - "--port"
+      - "27019"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+      - "--configsvr"
+    "volumes":
+      - "cfg1_config_data:/data/configdb"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27019"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+  "cfg2":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "cfgRS"
+      - "--bind_ip_all"
+      - "--port"
+      - "27019"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+      - "--configsvr"
+    "volumes":
+      - "cfg2_config_data:/data/configdb"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27019"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+  "cfg3":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "cfgRS"
+      - "--bind_ip_all"
+      - "--port"
+      - "27019"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+      - "--configsvr"
+    "volumes":
+      - "cfg3_config_data:/data/configdb"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27019"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+  "shard2":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "rs1"
+      - "--bind_ip_all"
+      - "--port"
+      - "27018"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+      - "--shardsvr"
+    "volumes":
+      - "shard2_data:/data/db"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27018"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+  "shard2b":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "rs1"
+      - "--bind_ip_all"
+      - "--port"
+      - "27018"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+      - "--shardsvr"
+    "volumes":
+      - "shard2b_data:/data/db"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27018"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+  "shard2c":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "rs1"
+      - "--bind_ip_all"
+      - "--port"
+      - "27018"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+      - "--shardsvr"
+    "volumes":
+      - "shard2c_data:/data/db"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27018"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+  "shard3":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "rs2"
+      - "--bind_ip_all"
+      - "--port"
+      - "27018"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+      - "--shardsvr"
+    "volumes":
+      - "shard3_data:/data/db"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27018"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+  "shard3b":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "rs2"
+      - "--bind_ip_all"
+      - "--port"
+      - "27018"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+      - "--shardsvr"
+    "volumes":
+      - "shard3b_data:/data/db"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27018"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+  "shard3c":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongod"
+      - "--replSet"
+      - "rs2"
+      - "--bind_ip_all"
+      - "--port"
+      - "27018"
+      - "--wiredTigerCacheSizeGB"
+      - "0.25"
+      - "--shardsvr"
+    "volumes":
+      - "shard3c_data:/data/db"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "mem_limit": "512m"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "mongosh"
+        - "--quiet"
+        - "--port"
+        - "27018"
+        - "--eval"
+        - "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"
+      "interval": "15s"
+      "timeout": "5s"
+      "retries": 10
+  "mongos":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongos"
+      - "--configdb"
+      - "cfgRS/cfg1:27019,cfg2:27019,cfg3:27019"
+      - "--bind_ip_all"
+      - "--port"
+      - "27017"
+    "ports":
+      - "127.0.0.1:27020:27017"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "depends_on":
+      "cfg1":
+        "condition": "service_started"
+      "cfg2":
+        "condition": "service_started"
+      "cfg3":
+        "condition": "service_started"
+  "mongos2":
+    "image": "mongo:8.3.13"
+    "command":
+      - "mongos"
+      - "--configdb"
+      - "cfgRS/cfg1:27019,cfg2:27019,cfg3:27019"
+      - "--bind_ip_all"
+      - "--port"
+      - "27017"
+    "ports":
+      - "127.0.0.1:27021:27017"
+    "networks":
+      - "replica_net"
+    "restart": "unless-stopped"
+    "depends_on":
+      "cfg1":
+        "condition": "service_started"
+      "cfg2":
+        "condition": "service_started"
+      "cfg3":
+        "condition": "service_started"
+  "redis":
+    "image": "redis:7.4.12-alpine"
+    "command":
+      - "redis-server"
+      - "--appendonly"
+      - "yes"
+      - "--maxmemory"
+      - "128mb"
+      - "--maxmemory-policy"
+      - "allkeys-lru"
+    "ports":
+      - "127.0.0.1:6379:6379"
+    "volumes":
+      - "redis_data:/data"
+    "networks":
+      - "cache_net"
+    "restart": "unless-stopped"
+    "healthcheck":
+      "test":
+        - "CMD"
+        - "redis-cli"
+        - "ping"
+      "interval": "10s"
+      "timeout": "3s"
+      "retries": 5
+  "bootstrap":
+    "build": "."
+    "image": "pad-food-api:3.0.2"
+    "command":
+      - "python"
+      - "-m"
+      - "scripts.bootstrap"
+    "environment":
+      "MONGO_URL": "mongodb://mongos:27017,mongos2:27017/?retryWrites=true"
+      "REDIS_URL": "redis://redis:6379/0"
+      "CACHE_TTL": "60"
+      "PRIORITY_WORKERS": "4"
+    "networks":
+      - "replica_net"
+      - "cache_net"
+    "depends_on":
+      "mongos":
+        "condition": "service_started"
+      "mongos2":
+        "condition": "service_started"
+      "mongo1":
+        "condition": "service_started"
+      "mongo2":
+        "condition": "service_started"
+      "mongo3":
+        "condition": "service_started"
+      "shard2":
+        "condition": "service_started"
+      "shard2b":
+        "condition": "service_started"
+      "shard2c":
+        "condition": "service_started"
+      "shard3":
+        "condition": "service_started"
+      "shard3b":
+        "condition": "service_started"
+      "shard3c":
+        "condition": "service_started"
+    "restart": "no"
+    "healthcheck":
+      "disable": true
+  "api1":
+    "build": "."
+    "image": "pad-food-api:3.0.2"
+    "ports":
+      - "127.0.0.1:8001:8000"
+    "environment":
+      "MONGO_URL": "mongodb://mongos:27017,mongos2:27017/?retryWrites=true"
+      "REDIS_URL": "redis://redis:6379/0"
+      "CACHE_TTL": "60"
+      "PRIORITY_WORKERS": "4"
+      "DB_NAME": "food_db1"
+    "networks":
+      - "replica_net"
+      - "cache_net"
+      - "gateway_net"
+    "depends_on":
+      "bootstrap":
+        "condition": "service_completed_successfully"
+      "redis":
+        "condition": "service_healthy"
+    "labels":
+      "traefik.enable": "true"
+      "traefik.docker.network": "pad_gateway"
+      "traefik.http.routers.food.rule": "PathPrefix(`/`)"
+      "traefik.http.routers.food.entrypoints": "web"
+      "traefik.http.routers.food.service": "food"
+      "traefik.http.routers.food.middlewares": "food-breaker@file,security-headers@file"
+      "traefik.http.services.food.loadbalancer.server.port": "8000"
+      "traefik.http.services.food.loadbalancer.strategy": "wrr"
+      "traefik.http.services.food.loadbalancer.healthcheck.path": "/health"
+      "traefik.http.services.food.loadbalancer.healthcheck.interval": "5s"
+      "traefik.http.services.food.loadbalancer.healthcheck.timeout": "3s"
+    "restart": "unless-stopped"
+    "stop_grace_period": "30s"
+  "api2":
+    "build": "."
+    "image": "pad-food-api:3.0.2"
+    "ports":
+      - "127.0.0.1:8002:8000"
+    "environment":
+      "MONGO_URL": "mongodb://mongos:27017,mongos2:27017/?retryWrites=true"
+      "REDIS_URL": "redis://redis:6379/0"
+      "CACHE_TTL": "60"
+      "PRIORITY_WORKERS": "4"
+      "DB_NAME": "food_db2"
+    "networks":
+      - "replica_net"
+      - "cache_net"
+      - "gateway_net"
+    "depends_on":
+      "bootstrap":
+        "condition": "service_completed_successfully"
+      "redis":
+        "condition": "service_healthy"
+    "labels":
+      "traefik.enable": "true"
+      "traefik.docker.network": "pad_gateway"
+      "traefik.http.routers.food.rule": "PathPrefix(`/`)"
+      "traefik.http.routers.food.entrypoints": "web"
+      "traefik.http.routers.food.service": "food"
+      "traefik.http.routers.food.middlewares": "food-breaker@file,security-headers@file"
+      "traefik.http.services.food.loadbalancer.server.port": "8000"
+      "traefik.http.services.food.loadbalancer.strategy": "wrr"
+      "traefik.http.services.food.loadbalancer.healthcheck.path": "/health"
+      "traefik.http.services.food.loadbalancer.healthcheck.interval": "5s"
+      "traefik.http.services.food.loadbalancer.healthcheck.timeout": "3s"
+    "restart": "unless-stopped"
+    "stop_grace_period": "30s"
+  "api3":
+    "build": "."
+    "image": "pad-food-api:3.0.2"
+    "ports":
+      - "127.0.0.1:8003:8000"
+    "environment":
+      "MONGO_URL": "mongodb://mongos:27017,mongos2:27017/?retryWrites=true"
+      "REDIS_URL": "redis://redis:6379/0"
+      "CACHE_TTL": "60"
+      "PRIORITY_WORKERS": "4"
+      "DB_NAME": "food_db3"
+    "networks":
+      - "replica_net"
+      - "cache_net"
+      - "gateway_net"
+    "depends_on":
+      "bootstrap":
+        "condition": "service_completed_successfully"
+      "redis":
+        "condition": "service_healthy"
+    "labels":
+      "traefik.enable": "true"
+      "traefik.docker.network": "pad_gateway"
+      "traefik.http.routers.food.rule": "PathPrefix(`/`)"
+      "traefik.http.routers.food.entrypoints": "web"
+      "traefik.http.routers.food.service": "food"
+      "traefik.http.routers.food.middlewares": "food-breaker@file,security-headers@file"
+      "traefik.http.services.food.loadbalancer.server.port": "8000"
+      "traefik.http.services.food.loadbalancer.strategy": "wrr"
+      "traefik.http.services.food.loadbalancer.healthcheck.path": "/health"
+      "traefik.http.services.food.loadbalancer.healthcheck.interval": "5s"
+      "traefik.http.services.food.loadbalancer.healthcheck.timeout": "3s"
+    "restart": "unless-stopped"
+    "stop_grace_period": "30s"
+  "traefik":
+    "image": "traefik:v3.6.25"
+    "command":
+      - "--api.dashboard=true"
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.watch=true"
+      - "--providers.file.filename=/etc/traefik/dynamic.yml"
+      - "--providers.file.watch=true"
+      - "--entrypoints.web.address=:8000"
+      - "--ping=true"
+    "ports":
+      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8080:8080"
+    "volumes":
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro"
+    "networks":
+      - "gateway_net"
+    "restart": "unless-stopped"
+  "traefik2":
+    "image": "traefik:v3.6.25"
+    "command":
+      - "--api.dashboard=true"
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.watch=true"
+      - "--providers.file.filename=/etc/traefik/dynamic.yml"
+      - "--providers.file.watch=true"
+      - "--entrypoints.web.address=:8000"
+      - "--ping=true"
+    "ports":
+      - "127.0.0.1:8004:8000"
+      - "127.0.0.1:8081:8080"
+    "volumes":
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro"
+    "networks":
+      - "gateway_net"
+    "restart": "unless-stopped"
+  "seed":
+    "image": "pad-food-api:3.0.2"
+    "build": "."
+    "command":
+      - "python"
+      - "seed.py"
+    "environment":
+      "MONGO_URL": "mongodb://mongos:27017,mongos2:27017/?retryWrites=true"
+      "REDIS_URL": "redis://redis:6379/0"
+      "CACHE_TTL": "60"
+      "PRIORITY_WORKERS": "4"
+    "networks":
+      - "replica_net"
+      - "cache_net"
+    "depends_on":
+      "bootstrap":
+        "condition": "service_completed_successfully"
+    "profiles":
+      - "initialization"
+    "restart": "no"
+    "healthcheck":
+      "disable": true
+  "sync_service":
+    "image": "pad-food-api:3.0.2"
+    "build": "."
+    "command":
+      - "python"
+      - "sync_service.py"
+    "environment":
+      "MONGO_URL": "mongodb://mongos:27017,mongos2:27017/?retryWrites=true"
+      "REDIS_URL": "redis://redis:6379/0"
+      "CACHE_TTL": "60"
+      "PRIORITY_WORKERS": "4"
+    "networks":
+      - "replica_net"
+      - "cache_net"
+    "profiles":
+      - "verification"
+    "restart": "no"
+    "healthcheck":
+      "disable": true
+"volumes":
+  "mongo1_data": {}
+  "mongo2_data": {}
+  "mongo3_data": {}
+  "cfg1_config_data": {}
+  "cfg2_config_data": {}
+  "cfg3_config_data": {}
+  "shard2_data": {}
+  "shard2b_data": {}
+  "shard2c_data": {}
+  "shard3_data": {}
+  "shard3b_data": {}
+  "shard3c_data": {}
+  "redis_data": {}
+"networks":
+  "replica_net":
+    "name": "laborator_3_pad_replica_net"
+  "cache_net": {}
+  "gateway_net":
+    "name": "pad_gateway"

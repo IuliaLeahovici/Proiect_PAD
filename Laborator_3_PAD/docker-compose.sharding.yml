@@ -1,0 +1,2 @@
+# Compatibility overlay: the complete topology is now in docker-compose.yml.
+services: {}

@@ -1,0 +1,19 @@
+http:
+  routers:
+    test:
+      entryPoints: [web]
+      rule: PathPrefix(`/`)
+      service: fault
+      middlewares: [breaker]
+  services:
+    fault:
+      loadBalancer:
+        servers:
+          - url: http://fault:8080
+  middlewares:
+    breaker:
+      circuitBreaker:
+        expression: "ResponseCodeRatio(500, 600, 0, 600) > 0.5"
+        checkPeriod: 50ms
+        fallbackDuration: 2s
+        recoveryDuration: 2s

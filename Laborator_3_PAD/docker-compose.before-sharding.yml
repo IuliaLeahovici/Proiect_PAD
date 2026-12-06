@@ -1,0 +1,243 @@
+
+services:
+
+  # ==========================================
+  # API GATEWAY - TRAEFIK
+  # ==========================================
+
+  traefik:
+    image: traefik:v3.6
+    command:
+      - "--api.dashboard=true"
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:8000"
+    ports:
+      - "8000:8000"
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - gateway_net
+    restart: unless-stopped
+
+  # ==========================================
+  # MONGODB 1
+  # ==========================================
+
+  mongo1:
+    image: mongo:8
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo1_data:/data/db
+    networks:
+      - db_net1
+      - replica_net
+    restart: unless-stopped
+    ports:
+       - "127.0.0.1:27018:27017"
+
+  # ==========================================
+  # MONGODB 2
+  # ==========================================
+
+  mongo2:
+    image: mongo:8
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo2_data:/data/db
+    networks:
+      - db_net2
+      - replica_net
+    restart: unless-stopped
+
+  # ==========================================
+  # MONGODB 3
+  # ==========================================
+
+  mongo3:
+    image: mongo:8
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo3_data:/data/db
+    networks:
+      - db_net3
+      - replica_net
+    restart: unless-stopped
+
+  # ==========================================
+  # REDIS - SHARED CACHE
+  # ==========================================
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - cache_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # ==========================================
+  # REST API 1
+  # ==========================================
+
+  api1:
+    build: .
+    ports:
+      - "8001:8000"
+    environment:
+      MONGO_URL: "mongodb://mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0"
+      DB_NAME: food_db1
+      REDIS_URL: "redis://redis:6379/0"
+    depends_on:
+      - mongo1
+      - mongo2
+      - mongo3
+      - redis
+    networks:
+      - db_net1
+      - replica_net
+      - gateway_net
+      - cache_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.food.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.food.entrypoints=web"
+      - "traefik.http.routers.food.service=food"
+      - "traefik.http.services.food.loadbalancer.server.port=8000"
+      - "traefik.http.services.food.loadbalancer.healthcheck.path=/health"
+      - "traefik.http.services.food.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.food.loadbalancer.healthcheck.timeout=3s"
+      - "traefik.docker.network=pad_gateway"
+    restart: unless-stopped
+
+  # ==========================================
+  # REST API 2
+  # ==========================================
+
+  api2:
+    build: .
+    ports:
+      - "8002:8000"
+    environment:
+      MONGO_URL: "mongodb://mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0"
+      DB_NAME: food_db2
+      REDIS_URL: "redis://redis:6379/0"
+    depends_on:
+      - mongo1
+      - mongo2
+      - mongo3
+      - redis
+    networks:
+      - db_net2
+      - replica_net
+      - gateway_net
+      - cache_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.food.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.food.entrypoints=web"
+      - "traefik.http.routers.food.service=food"
+      - "traefik.http.services.food.loadbalancer.server.port=8000"
+      - "traefik.http.services.food.loadbalancer.healthcheck.path=/health"
+      - "traefik.http.services.food.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.food.loadbalancer.healthcheck.timeout=3s"
+      - "traefik.docker.network=pad_gateway"
+    restart: unless-stopped
+
+  # ==========================================
+  # REST API 3
+  # ==========================================
+
+  api3:
+    build: .
+    ports:
+      - "8003:8000"
+    environment:
+      MONGO_URL: "mongodb://mongo1:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0"
+      DB_NAME: food_db3
+      REDIS_URL: "redis://redis:6379/0"
+    depends_on:
+      - mongo1
+      - mongo2
+      - mongo3
+      - redis
+    networks:
+      - db_net3
+      - replica_net
+      - gateway_net
+      - cache_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.food.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.food.entrypoints=web"
+      - "traefik.http.routers.food.service=food"
+      - "traefik.http.services.food.loadbalancer.server.port=8000"
+      - "traefik.http.services.food.loadbalancer.healthcheck.path=/health"
+      - "traefik.http.services.food.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.food.loadbalancer.healthcheck.timeout=3s"
+      - "traefik.docker.network=pad_gateway"
+    restart: unless-stopped
+
+  # ==========================================
+  # LEGACY SYNCHRONIZATION SERVICE
+  # ==========================================
+
+  sync_service:
+    build: .
+    command: python sync_service.py
+    environment:
+      DB_NAME: pad_food_db
+    depends_on:
+      - mongo1
+      - mongo2
+      - mongo3
+    networks:
+      - db_net1
+      - db_net2
+      - db_net3
+    restart: unless-stopped
+    profiles:
+      - synchronization
+
+# ==========================================
+# PERSISTENT VOLUMES
+# ==========================================
+
+volumes:
+  mongo1_data:
+  mongo2_data:
+  mongo3_data:
+  redis_data:
+
+# ==========================================
+# NETWORKS
+# ==========================================
+
+networks:
+
+  db_net1:
+    driver: bridge
+
+  db_net2:
+    driver: bridge
+
+  db_net3:
+    driver: bridge
+
+  replica_net:
+    driver: bridge
+
+  gateway_net:
+    name: pad_gateway
+    driver: bridge
+
+  cache_net:
+    driver: bridge

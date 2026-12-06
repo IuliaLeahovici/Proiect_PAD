@@ -1,0 +1,11 @@
+services:
+  fault:
+    image: python:3.12.16-slim
+    command: [python, /fixture/fault_server.py]
+    volumes: ["./fault_server.py:/fixture/fault_server.py:ro"]
+    ports: ["127.0.0.1:18081:8080"]
+  gateway:
+    image: traefik:v3.6.25
+    command: ["--entrypoints.web.address=:8000", "--providers.file.filename=/etc/traefik/test.yml"]
+    volumes: ["./circuit-dynamic.yml:/etc/traefik/test.yml:ro"]
+    ports: ["127.0.0.1:18080:8000"]
