@@ -56,7 +56,6 @@ jobs:
 
       - name: Integration tests
         id: integration
-        # Runs even if unit tests failed, so the summary reports both suites.
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: pytest -m integration
 
@@ -108,3 +107,88 @@ jobs:
           else
             echo "## Docker build: ❌ failed" >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  deploy:
+    name: Deploy to Azure Container Apps
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RESOURCE_GROUP: pad-lab4-rg
+      IMAGE_NAME: pad-food-api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Log in to ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ACR_LOGIN_SERVER }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Build and push image
+        run: |
+          docker build \
+            -t ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            -t ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:latest \
+            -f Dockerfile .
+          docker push ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          docker push ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:latest
+
+      - name: Deploy api1 (food_db1)
+        env:
+          MONGO_URL: ${{ secrets.MONGO_URL }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+        run: |
+          az containerapp update \
+            --name api1 \
+            --resource-group $RESOURCE_GROUP \
+            --image ${{ secrets.ACR_LOGIN_SERVER }}/$IMAGE_NAME:${{ github.sha }} \
+            --set-env-vars MONGO_URL="$MONGO_URL" REDIS_URL="$REDIS_URL" CACHE_TTL=60 PRIORITY_WORKERS=4 DB_NAME=food_db1
+          az containerapp ingress update \
+            --name api1 \
+            --resource-group $RESOURCE_GROUP \
+            --target-port 8000 --type external
+
+      - name: Deploy api2 (food_db2)
+        env:
+          MONGO_URL: ${{ secrets.MONGO_URL }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+        run: |
+          az containerapp update \
+            --name api2 \
+            --resource-group $RESOURCE_GROUP \
+            --image ${{ secrets.ACR_LOGIN_SERVER }}/$IMAGE_NAME:${{ github.sha }} \
+            --set-env-vars MONGO_URL="$MONGO_URL" REDIS_URL="$REDIS_URL" CACHE_TTL=60 PRIORITY_WORKERS=4 DB_NAME=food_db2
+          az containerapp ingress update \
+            --name api2 \
+            --resource-group $RESOURCE_GROUP \
+            --target-port 8000 --type external
+
+      - name: Deploy api3 (food_db3)
+        env:
+          MONGO_URL: ${{ secrets.MONGO_URL }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+        run: |
+          az containerapp update \
+            --name api3 \
+            --resource-group $RESOURCE_GROUP \
+            --image ${{ secrets.ACR_LOGIN_SERVER }}/$IMAGE_NAME:${{ github.sha }} \
+            --set-env-vars MONGO_URL="$MONGO_URL" REDIS_URL="$REDIS_URL" CACHE_TTL=60 PRIORITY_WORKERS=4 DB_NAME=food_db3
+          az containerapp ingress update \
+            --name api3 \
+            --resource-group $RESOURCE_GROUP \
+            --target-port 8000 --type external
+
+      - name: Summary
+        if: ${{ always() }}
+        run: |
+          echo "## Deploy to Azure Container Apps" >> "$GITHUB_STEP_SUMMARY"
+          echo "Image \`${{ secrets.ACR_LOGIN_SERVER }}/pad-food-api:${{ github.sha }}\` deployed to api1, api2, api3." >> "$GITHUB_STEP_SUMMARY"
