@@ -21,17 +21,21 @@ x-api: &api
 
 services:
   mongo:
-    image: mongo:8.3.13
+    # CI-only: 4.4 (last line without the AVX requirement of 5.0+). Production keeps
+    # mongo:8.3.13 in docker-compose.yml. 4.4 is also PyMongo 4.20's minimum server.
+    image: mongo:4.4.29
     command: [mongod, --replSet, rs0, --bind_ip_all, --wiredTigerCacheSizeGB, "0.25"]
     tmpfs: [/data/db]
     healthcheck:
       # Initiates rs0 on first run, then reports healthy once this node is PRIMARY.
+      # 4.4 ships the legacy `mongo` shell (no mongosh); there rs.status() returns
+      # {ok: 0} instead of throwing, and isMaster replaces db.hello().
       test:
         - CMD
-        - mongosh
+        - mongo
         - --quiet
         - --eval
-        - "try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}) }; quit(db.hello().isWritablePrimary ? 0 : 1)"
+        - "if (rs.status().ok !== 1) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}) }; quit(db.isMaster().ismaster ? 0 : 1)"
       interval: 2s
       timeout: 5s
       retries: 30
