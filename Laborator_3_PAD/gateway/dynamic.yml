@@ -1,0 +1,42 @@
+http:
+  routers:
+    api1:
+      rule: "PathPrefix(`/api1`)"
+      service: api1
+      entryPoints: [web]
+      middlewares: [strip-api1]
+    api2:
+      rule: "PathPrefix(`/api2`)"
+      service: api2
+      entryPoints: [web]
+      middlewares: [strip-api2]
+    api3:
+      rule: "PathPrefix(`/api3`)"
+      service: api3
+      entryPoints: [web]
+      middlewares: [strip-api3]
+
+  middlewares:
+    strip-api1:
+      stripPrefix:
+        prefixes: ["/api1"]
+    strip-api2:
+      stripPrefix:
+        prefixes: ["/api2"]
+    strip-api3:
+      stripPrefix:
+        prefixes: ["/api3"]
+
+  services:
+    api1:
+      loadBalancer:
+        servers:
+          - url: "http://api1"
+    api2:
+      loadBalancer:
+        servers:
+          - url: "http://api2"
+    api3:
+      loadBalancer:
+        servers:
+          - url: "http://api3"
