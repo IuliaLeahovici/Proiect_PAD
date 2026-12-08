@@ -205,6 +205,35 @@ jobs:
             --resource-group $RESOURCE_GROUP \
             --target-port 8000 --type external
 
+          - name: Build and push gateway image
+        run: |
+          docker build \
+            -t ${{ secrets.ACR_LOGIN_SERVER }}/gateway-traefik:${{ github.sha }} \
+            -t ${{ secrets.ACR_LOGIN_SERVER }}/gateway-traefik:latest \
+            -f gateway/Dockerfile gateway
+          docker push ${{ secrets.ACR_LOGIN_SERVER }}/gateway-traefik:${{ github.sha }}
+          docker push ${{ secrets.ACR_LOGIN_SERVER }}/gateway-traefik:latest
+
+      - name: Deploy gateway
+        run: |
+          if az containerapp show --name gateway --resource-group $RESOURCE_GROUP >/dev/null 2>&1; then
+            az containerapp update \
+              --name gateway \
+              --resource-group $RESOURCE_GROUP \
+              --image ${{ secrets.ACR_LOGIN_SERVER }}/gateway-traefik:${{ github.sha }}
+          else
+            az containerapp create \
+              --name gateway \
+              --resource-group $RESOURCE_GROUP \
+              --environment pad-lab4-env \
+              --image ${{ secrets.ACR_LOGIN_SERVER }}/gateway-traefik:${{ github.sha }} \
+              --target-port 80 \
+              --ingress external \
+              --registry-server ${{ secrets.ACR_LOGIN_SERVER }} \
+              --registry-username ${{ secrets.ACR_USERNAME }} \
+              --registry-password ${{ secrets.ACR_PASSWORD }}
+          fi
+
       - name: Summary
         if: ${{ always() }}
         run: |
