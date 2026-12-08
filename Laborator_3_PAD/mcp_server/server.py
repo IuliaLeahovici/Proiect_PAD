@@ -3,17 +3,22 @@ import json
 import asyncio
 import httpx
 
-from mcp.server import Server
+from mcp.server import Server, ServerRequestContext
 from mcp.server.stdio import stdio_server
-from mcp.types import Tool, TextContent
+from mcp.types import (
+    CallToolRequestParams,
+    CallToolResult,
+    ListToolsResult,
+    PaginatedRequestParams,
+    TextContent,
+    Tool,
+)
 
 # Adresa publică a API-ului pe care îl expunem prin MCP (poate fi api1, api2, api3 sau gateway)
 BASE_URL = os.environ.get(
     "API_BASE_URL",
     "https://api1.salmonforest-e4b4b0e4.westeurope.azurecontainerapps.io",
 )
-
-app = Server("pad-food-api-mcp")
 
 # Memorează, pentru fiecare tool generat, cum se traduce apelul in cerere HTTP reala
 _tools_meta = {}
@@ -79,7 +84,7 @@ def _build_tools_from_openapi(spec: dict):
             }
 
             tools.append(
-                Tool(name=name, description=description, inputSchema=input_schema)
+                Tool(name=name, description=description, input_schema=input_schema)
             )
             _tools_meta[name] = {
                 "method": method.upper(),
@@ -98,22 +103,32 @@ async def _fetch_openapi_spec() -> dict:
         return resp.json()
 
 
-@app.list_tools()
-async def list_tools():
+# In mcp 2.x handler-ele primesc (ctx, params) si se inregistreaza in constructorul Server
+async def list_tools(
+    ctx: ServerRequestContext, params: PaginatedRequestParams | None
+) -> ListToolsResult:
     spec = await _fetch_openapi_spec()
-    return _build_tools_from_openapi(spec)
+    return ListToolsResult(tools=_build_tools_from_openapi(spec))
 
 
-@app.call_tool()
-async def call_tool(name: str, arguments: dict):
+async def call_tool(
+    ctx: ServerRequestContext, params: CallToolRequestParams
+) -> CallToolResult:
+    name = params.name
     if name not in _tools_meta:
         spec = await _fetch_openapi_spec()
         _build_tools_from_openapi(spec)
 
+    if name not in _tools_meta:
+        return CallToolResult(
+            content=[TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
     meta = _tools_meta[name]
     path = meta["path"]
     query = {}
-    args = dict(arguments or {})
+    args = dict(params.arguments or {})
 
     for p in meta["params"]:
         pname = p["name"]
@@ -140,7 +155,16 @@ async def call_tool(name: str, arguments: dict):
     except ValueError:
         text = resp.text
 
-    return [TextContent(type="text", text=f"HTTP {resp.status_code}\n{text}")]
+    return CallToolResult(
+        content=[TextContent(type="text", text=f"HTTP {resp.status_code}\n{text}")]
+    )
+
+
+app = Server(
+    "pad-food-api-mcp",
+    on_list_tools=list_tools,
+    on_call_tool=call_tool,
+)
 
 
 async def main():
