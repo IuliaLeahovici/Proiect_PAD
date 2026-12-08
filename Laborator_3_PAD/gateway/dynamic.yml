@@ -30,13 +30,16 @@ http:
   services:
     api1:
       loadBalancer:
+        passHostHeader: false
         servers:
           - url: "http://api1"
     api2:
       loadBalancer:
+        passHostHeader: false
         servers:
           - url: "http://api2"
     api3:
       loadBalancer:
+        passHostHeader: false
         servers:
           - url: "http://api3"
