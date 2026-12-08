@@ -205,7 +205,7 @@ jobs:
             --resource-group $RESOURCE_GROUP \
             --target-port 8000 --type external
 
-          - name: Build and push gateway image
+      - name: Build and push gateway image
         run: |
           docker build \
             -t ${{ secrets.ACR_LOGIN_SERVER }}/gateway-traefik:${{ github.sha }} \
