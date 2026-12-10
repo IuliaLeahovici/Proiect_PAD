@@ -153,3 +153,4 @@ async def ui():
 async def snapshots(request: Request, limit: int = Query(50, ge=1, le=1000)):
     data = await scheduled(request, lambda: request.app.state.repository.snapshots(limit))
     return respond(request, {"snapshots": data})
+#teste
