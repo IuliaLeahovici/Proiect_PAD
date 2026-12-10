@@ -25,7 +25,7 @@ async def lifespan(app):
     await app.state.scheduler.close()
     app.state.repository.close()
 
-app = FastAPI(title="PAD Food REST API", version="3.0.0", lifespan=lifespan,
+app = FastAPI(title="PAD Food REST API MCP", version="3.0.0", lifespan=lifespan,
               description="Trei baze logice, tranzactii snapshot/majority, cache versionat si prioritate reala.")
 origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:8000,http://localhost:8006").split(",") if x.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
@@ -88,7 +88,7 @@ responses = {200: {"content": {"application/json": {}, "application/xml": {}}},
 
 @app.get("/")
 async def home(request: Request):
-    return respond(request, {"message": "PAD Food REST API", "formats": ["JSON", "XML"], "explore": "/ui", "docs": "/docs"})
+    return respond(request, {"message": "PAD Food REST API MC", "formats": ["JSON", "XML"], "explore": "/ui", "docs": "/docs"})
 
 @app.get("/live")
 async def live(request: Request):
